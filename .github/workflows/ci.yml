@@ -30,7 +30,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U opspilot" --health-interval 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
           version: "0.14.0"
@@ -55,7 +55,7 @@ jobs:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
@@ -73,7 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [api, web]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: docker build -t opspilot-api:ci apps/api
       - run: docker build -t opspilot-web:ci apps/web
       - name: Scan images for high and critical CVEs
