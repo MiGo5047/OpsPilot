@@ -77,7 +77,7 @@ jobs:
       - run: docker build -t opspilot-api:ci apps/api
       - run: docker build -t opspilot-web:ci apps/web
       - name: Scan images for high and critical CVEs
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: opspilot-api:ci
           severity: HIGH,CRITICAL
