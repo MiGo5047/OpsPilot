@@ -1,0 +1,78 @@
+# Full local stack: docker compose up --build
+# Then open http://localhost:3000 (dev login is enabled; see README).
+name: opspilot
+
+x-api-env: &api-env
+  OPSPILOT_ENVIRONMENT: local
+  OPSPILOT_DATABASE_URL: postgresql+psycopg://opspilot_app:opspilot_app@postgres:5432/opspilot
+  OPSPILOT_MIGRATION_DATABASE_URL: postgresql+psycopg://opspilot:opspilot@postgres:5432/opspilot
+  OPSPILOT_REDIS_URL: redis://redis:6379/0
+  OPSPILOT_SESSION_STORE: redis
+  OPSPILOT_COOKIE_SECURE: "false"
+  OPSPILOT_DEV_LOGIN_ENABLED: "true"
+  OPSPILOT_CELERY_EAGER: "false"
+  OPSPILOT_STORAGE_BACKEND: local
+  OPSPILOT_LOCAL_STORAGE_PATH: /data/storage
+  OPSPILOT_LLM_MODEL: ${OPSPILOT_LLM_MODEL:-offline}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: opspilot
+      POSTGRES_PASSWORD: opspilot
+      POSTGRES_DB: opspilot
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opspilot"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:8
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    build: ./apps/api
+    command: sh -c "alembic upgrade head && python -m opspilot_api.seed"
+    environment: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: ./apps/api
+    environment: *api-env
+    volumes: [storage:/data/storage]
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: ./apps/api
+    command: celery -A opspilot_api.worker worker -l info --concurrency 2
+    environment: *api-env
+    volumes: [storage:/data/storage]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        OPSPILOT_API_URL: http://api:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  storage:

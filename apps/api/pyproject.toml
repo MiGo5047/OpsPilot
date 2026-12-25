@@ -1,0 +1,66 @@
+[project]
+name = "opspilot-api"
+version = "0.1.0"
+description = "OpsPilot backend: FastAPI modular monolith"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "alembic>=1.20.1",
+    "authlib>=1.10.0",
+    "boto3>=1.45.8",
+    "celery[redis]>=5.7.0",
+    "duckdb>=2.0.1",
+    "email-validator>=2.4.0",
+    "fastapi>=0.168.5",
+    "httpx>=0.29.0",
+    "opentelemetry-api>=1.46.2",
+    "opentelemetry-sdk>=1.46.2",
+    "polars>=2.2.0",
+    "psycopg[binary,pool]>=3.3.11",
+    "pydantic>=2.14.4",
+    "pydantic-ai-slim[anthropic,openai]>=2.84.0",
+    "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.37",
+    "redis>=8.2.1",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.scripts]
+opspilot-api = "opspilot_api.devserver:main"
+opspilot-seed = "opspilot_api.seed:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+ignore = ["S101", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
